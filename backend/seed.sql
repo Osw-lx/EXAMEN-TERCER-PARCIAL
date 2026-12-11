@@ -27,8 +27,8 @@ CREATE TABLE IF NOT EXISTS `Categories` (
   `name` VARCHAR(255) NOT NULL,
   `description` VARCHAR(255) NOT NULL,
   `isActive` TINYINT(1) DEFAULT 1,
-  `createdAt` DATETIME NOT NULL,
-  `updatedAt` DATETIME NOT NULL,
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -48,6 +48,22 @@ CREATE TABLE IF NOT EXISTS `Users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `Categories` (
+  `name`, `description`, `isActive`, `createdAt`, `updatedAt`
+)
+SELECT seed.`name`, seed.`description`, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+FROM (
+  VALUES
+    ROW('Abarrotes', 'Productos básicos de despensa y alimentos secos.'),
+    ROW('Frutas y verduras', 'Frutas, verduras y otros alimentos frescos.'),
+    ROW('Accesorios', 'Utensilios y accesorios para cocina.')
+) AS seed (`name`, `description`)
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM `Categories` AS existing
+  WHERE existing.`name` = seed.`name`
+);
 
 INSERT INTO `Products` (
   `name`, `description`, `price`, `stock`, `imageUrl`, `isActive`, `createdAt`, `updatedAt`

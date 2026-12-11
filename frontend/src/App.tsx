@@ -7,6 +7,9 @@ import { Header } from './components/organisms/Header'
 import { ProductContainer } from './features/products/components/ProductContainer'
 import { getProducts } from './features/products/services/products.service'
 import type { ProductsResponse } from './features/products/types'
+import { CategoryContainer } from './features/categories/components/CategoryContainer'
+import { getCategories } from './features/categories/services/categories.service'
+import type { CategoriesResponse } from './features/categories/types'
 
 const pageSize = 10
 
@@ -15,6 +18,9 @@ function App() {
   const [response, setResponse] = useState<ProductsResponse | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [hasError, setHasError] = useState(false)
+  const [categories, setCategories] = useState<CategoriesResponse | null>(null)
+  const [categoriesError, setCategoriesError] = useState(false)
+  const [categoryPage, setCategoryPage] = useState(1)
 
   useEffect(() => {
     let ignoreResult = false
@@ -42,6 +48,28 @@ function App() {
       ignoreResult = true
     }
   }, [page])
+
+  useEffect(() => {
+    let ignoreResult = false
+
+    async function loadCategories() {
+      try {
+        const data = await getCategories(categoryPage, pageSize)
+        if (!ignoreResult) {
+          setCategories(data)
+        }
+      } catch {
+        if (!ignoreResult) {
+          setCategoriesError(true)
+        }
+      }
+    }
+
+    void loadCategories()
+    return () => {
+      ignoreResult = true
+    }
+  }, [categoryPage])
 
   function changePage(nextPage: number) {
     setIsLoading(true)
@@ -81,6 +109,39 @@ function App() {
           isLoading={isLoading}
           onPageChange={changePage}
         />
+
+        <section aria-labelledby="categories-title">
+          <h2 id="categories-title">Categorías</h2>
+
+          {categoriesError && (
+            <p role="alert">No se pudieron cargar las categorías.</p>
+          )}
+          {!categoriesError && categories && (
+            categories.categories.length > 0
+              ? <CategoryContainer categories={categories.categories} />
+              : <p role="status">No hay categorías disponibles.</p>
+          )}
+          {!categories && !categoriesError && <p role="status">Cargando categorías...</p>}
+          {categories && categories.totalPages > 1 && (
+            <nav aria-label="Paginación de categorías">
+              <button
+                type="button"
+                disabled={categoryPage <= 1}
+                onClick={() => setCategoryPage((currentPage) => currentPage - 1)}
+              >
+                Anterior
+              </button>
+              <span> Página {categories.page} de {categories.totalPages} </span>
+              <button
+                type="button"
+                disabled={categoryPage >= categories.totalPages}
+                onClick={() => setCategoryPage((currentPage) => currentPage + 1)}
+              >
+                Siguiente
+              </button>
+            </nav>
+          )}
+        </section>
       </main>
       <Footer />
     </div>

@@ -1,5 +1,13 @@
 import type { Request, Response } from "express";
-import pool from "../conf/dbConnection.ts";
+import mysql from "mysql2/promise";
+
+const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT),
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+});
 
 //create user, getall, delete, update
 
@@ -23,7 +31,7 @@ export class UserController {
     const [result, _] = await pool.execute(`select * from users where id=$1`, [id]);
     const user = result as unknown as User[];
     if (!user) {
-      res.status(404).json({ message: "User not found" });
+      res.status(404).json({ message: "Usuario no encontrado" });
       return;
     }
     const userResponse = { ...user, password: "" };
@@ -40,7 +48,7 @@ export class UserController {
       })
       .catch((err) => {
         console.error(err);
-        res.status(500).json({ message: "internal server error" });
+        res.status(500).json({ message: "Usuario no encontrado" });
       });
   }
 
@@ -59,7 +67,7 @@ export class UserController {
     try {
       const id = Number(req.params.id);
       if (Number.isNaN(id)) {
-        res.status(400).json({ message: "id must be a number" });
+        res.status(400).json({ message: "El id debe de ser un numero" });
         return;
       }
       //DTO
@@ -79,10 +87,10 @@ export class UserController {
       if (result.affectedRows > 0) {
         return res.json({ message: "user updated" });
       }
-      res.status(404).json({ message: "user not found" });
+      res.status(404).json({ message: "Usuario no encontrado" });
     } catch (err) {
       //TODO: implement global error handler
-      res.status(500).json({ message: "internal server error" });
+      res.status(500).json({ message: "Error del Servidor" });
     }
   }
 
@@ -91,7 +99,7 @@ export class UserController {
       const id = Number(req.params.id);
       if (Number.isNaN(id)) {
         // Not a number
-        res.status(400).json({ message: "id must be a number" });
+        res.status(400).json({ message: "El id debe de ser un numero" });
         return;
       }
       const result = await pool.execute("select * from users where id = ?", [
@@ -101,7 +109,7 @@ export class UserController {
       res.json({ message: `user with id ${id} deleted` });
     } catch (err) {
       //TODO: implement global error handler
-      res.status(500).json({ message: "internal server error" });
+      res.status(500).json({ message: "Error de Servidor" });
     }
   }
 }
